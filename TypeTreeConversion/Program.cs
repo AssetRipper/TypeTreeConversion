@@ -18,12 +18,14 @@ public static class Program
 
 		Option<FileInfo?> inputOption = new("--input", "-i") { Description = "The input SerializedFile with non-standard type trees." };
 		Option<FileInfo?> outputOption = new("--output", "-o") { Description = "The output SerializedFile with global Unity type trees." };
-		Option<FileInfo?> typeTreeOption = new("--type-tree") { Description = "The type tree json for the input file." };
-		Option<FileInfo?> tpkOption = new("--tpk") { Description = "The tpk file, available at https://github.com/AssetRipper/Tpk" };
+		Option<FileInfo?> sourceTypeTreeJsonOption = new("--source-type-tree-json") { Description = "The type tree JSON for the input file." };
+		Option<FileInfo?> sourceTpkOption = new("--source-tpk") { Description = "The type tree TPK for the input file." };
+		Option<FileInfo?> tpkOption = new("--target-tpk") { Description = "The target tpk file, available at https://github.com/AssetRipper/Tpk" };
 		Option<List<FileInfo?>?> pluginOption = new("--plugin") { Description = "A plugin to be loaded." };
 		rootCommand.Add(inputOption);
 		rootCommand.Add(outputOption);
-		rootCommand.Add(typeTreeOption);
+		rootCommand.Add(sourceTypeTreeJsonOption);
+		rootCommand.Add(sourceTpkOption);
 		rootCommand.Add(tpkOption);
 		rootCommand.Add(pluginOption);
 
@@ -31,12 +33,13 @@ public static class Program
 		{
 			FileInfo? input = parseResult.GetValue(inputOption);
 			FileInfo? output = parseResult.GetValue(outputOption);
-			FileInfo? typeTree = parseResult.GetValue(typeTreeOption);
+			FileInfo? sourceTypeTreeJson = parseResult.GetValue(sourceTypeTreeJsonOption);
+			FileInfo? sourceTpk = parseResult.GetValue(sourceTpkOption);
 			FileInfo? tpk = parseResult.GetValue(tpkOption);
 			List<FileInfo?>? pluginList = parseResult.GetValue(pluginOption);
-			ValidateArguments(input, output, typeTree, tpk, pluginList);
+			ValidateArguments(input, output, sourceTypeTreeJson, sourceTpk, tpk, pluginList);
 			LoadPlugins(pluginList);
-			Run(input.FullName, output.FullName, typeTree.FullName, tpk.FullName);
+			Run(input.FullName, output.FullName, sourceTypeTreeJson?.FullName, sourceTpk?.FullName, tpk.FullName);
 		});
 
 		return rootCommand.Parse(args).Invoke(new InvocationConfiguration
@@ -47,10 +50,13 @@ public static class Program
 		});
 	}
 
-	private static void Run(string inputPath, string outputPath, string typeTreePath, string tpkPath)
+	private static void Run(string inputPath, string outputPath, string? sourceTypeTreeJsonPath, string? sourceTpkPath, string tpkPath)
 	{
 		AssetsManager manager = new();
-		manager.LoadClassPackage(new MemoryStream(TpkCreator.ConvertJsonToTpk(typeTreePath)));
+		using Stream sourcePackage = sourceTypeTreeJsonPath is not null
+			? new MemoryStream(TpkCreator.ConvertJsonToTpk(sourceTypeTreeJsonPath))
+			: File.OpenRead(sourceTpkPath!);
+		manager.LoadClassPackage(sourcePackage);
 		AssetsFileInstance file = manager.LoadAssetsFile(inputPath, false);
 		ClassDatabaseFile sourceClassDatabase = manager.LoadClassDatabaseFromPackage(file.file.Metadata.UnityVersion);
 		SerializeFile serializeFile = new(file, manager);
@@ -98,14 +104,17 @@ public static class Program
 		}
 	}
 
-	private static void ValidateArguments([NotNull] FileInfo? input, [NotNull] FileInfo? output, [NotNull] FileInfo? typeTree, [NotNull] FileInfo? tpk, List<FileInfo?>? pluginList)
+	private static void ValidateArguments([NotNull] FileInfo? input, [NotNull] FileInfo? output, FileInfo? sourceTypeTreeJson, FileInfo? sourceTpk, [NotNull] FileInfo? tpk, List<FileInfo?>? pluginList)
 	{
 		ArgumentNullException.ThrowIfNull(input);
 		ArgumentNullException.ThrowIfNull(output);
-		ArgumentNullException.ThrowIfNull(typeTree);
 		ArgumentNullException.ThrowIfNull(tpk);
+		if ((sourceTypeTreeJson is null) == (sourceTpk is null))
+		{
+			throw new ArgumentException("Specify exactly one of --source-type-tree-json or --source-tpk.");
+		}
 		ThrowIfNotExists(input);
-		ThrowIfNotExists(typeTree);
+		ThrowIfNotExists((sourceTypeTreeJson ?? sourceTpk)!);
 		ThrowIfNotExists(tpk);
 		if (pluginList is not null)
 		{
