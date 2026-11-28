@@ -5,8 +5,7 @@
 		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-		<Version>1.0.1</Version>
-		<AssemblyVersion>$(Version)</AssemblyVersion>
+		<VersionPrefix>2.0.0</VersionPrefix>
 	</PropertyGroup>
 
 	<ItemGroup>
