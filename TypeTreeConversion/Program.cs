@@ -21,12 +21,14 @@ public static class Program
 		Option<FileInfo?> sourceTypeTreeJsonOption = new("--source-type-tree-json") { Description = "The type tree JSON for the input file." };
 		Option<FileInfo?> sourceTpkOption = new("--source-tpk") { Description = "The type tree TPK for the input file." };
 		Option<FileInfo?> targetTpkOption = new("--target-tpk") { Description = "The target tpk file, available at https://github.com/AssetRipper/Tpk" };
+		Option<string?> targetVersionOption = new("--target-version") { Description = "The Unity version of the output file, e.g. 6000.3.0f1. If not specified, the input file's Unity version will be used." };
 		Option<List<FileInfo?>?> pluginOption = new("--plugin") { Description = "A plugin to be loaded." };
 		rootCommand.Add(inputOption);
 		rootCommand.Add(outputOption);
 		rootCommand.Add(sourceTypeTreeJsonOption);
 		rootCommand.Add(sourceTpkOption);
 		rootCommand.Add(targetTpkOption);
+		rootCommand.Add(targetVersionOption);
 		rootCommand.Add(pluginOption);
 
 		rootCommand.SetAction(parseResult =>
@@ -36,10 +38,11 @@ public static class Program
 			FileInfo? sourceTypeTreeJson = parseResult.GetValue(sourceTypeTreeJsonOption);
 			FileInfo? sourceTpk = parseResult.GetValue(sourceTpkOption);
 			FileInfo? tpk = parseResult.GetValue(targetTpkOption);
+			string? targetVersion = parseResult.GetValue(targetVersionOption);
 			List<FileInfo?>? pluginList = parseResult.GetValue(pluginOption);
-			ValidateArguments(input, output, sourceTypeTreeJson, sourceTpk, tpk, pluginList);
+			ValidateArguments(input, output, sourceTypeTreeJson, sourceTpk, tpk, targetVersion, pluginList);
 			LoadPlugins(pluginList);
-			Run(input.FullName, output.FullName, sourceTypeTreeJson?.FullName, sourceTpk?.FullName, tpk.FullName);
+			Run(input.FullName, output.FullName, sourceTypeTreeJson?.FullName, sourceTpk?.FullName, tpk.FullName, targetVersion);
 		});
 
 		return rootCommand.Parse(args).Invoke(new InvocationConfiguration
@@ -50,7 +53,7 @@ public static class Program
 		});
 	}
 
-	private static void Run(string inputPath, string outputPath, string? sourceTypeTreeJsonPath, string? sourceTpkPath, string targetTpkPath)
+	private static void Run(string inputPath, string outputPath, string? sourceTypeTreeJsonPath, string? sourceTpkPath, string targetTpkPath, string? targetVersion)
 	{
 		AssetsManager manager = new();
 		using Stream sourcePackage = sourceTypeTreeJsonPath is not null
@@ -63,7 +66,7 @@ public static class Program
 
 		ClassPackageFile tpk = new();
 		tpk.Read(targetTpkPath);
-		ClassDatabaseFile destinationClassDatabase = tpk.GetClassDatabase(file.file.Metadata.UnityVersion);
+		ClassDatabaseFile destinationClassDatabase = tpk.GetClassDatabase(string.IsNullOrEmpty(targetVersion) ? file.file.Metadata.UnityVersion : targetVersion);
 
 		FieldConverterRegistry registry = new(sourceClassDatabase, destinationClassDatabase);
 		RegisterFieldConverters?.Invoke(registry);
@@ -84,6 +87,10 @@ public static class Program
 			file.file.Metadata.TypeTreeTypes[i] = replacer.Replace(original);
 		}
 
+		if (!string.IsNullOrEmpty(targetVersion))
+		{
+			file.file.Metadata.UnityVersion = targetVersion;
+		}
 		file.Write(outputPath);
 
 		Console.WriteLine("Done!");
@@ -104,11 +111,15 @@ public static class Program
 		}
 	}
 
-	private static void ValidateArguments([NotNull] FileInfo? input, [NotNull] FileInfo? output, FileInfo? sourceTypeTreeJson, FileInfo? sourceTpk, [NotNull] FileInfo? targetTpk, List<FileInfo?>? pluginList)
+	private static void ValidateArguments([NotNull] FileInfo? input, [NotNull] FileInfo? output, FileInfo? sourceTypeTreeJson, FileInfo? sourceTpk, [NotNull] FileInfo? targetTpk, string? targetVersion, List<FileInfo?>? pluginList)
 	{
 		ArgumentNullException.ThrowIfNull(input);
 		ArgumentNullException.ThrowIfNull(output);
 		ArgumentNullException.ThrowIfNull(targetTpk);
+		if (!string.IsNullOrEmpty(targetVersion) && !AssetRipper.Primitives.UnityVersion.TryParse(targetVersion, out _, out _))
+		{
+			throw new ArgumentException($"Invalid target Unity version: {targetVersion}", nameof(targetVersion));
+		}
 		if ((sourceTypeTreeJson is null) == (sourceTpk is null))
 		{
 			throw new ArgumentException("Specify exactly one of --source-type-tree-json or --source-tpk.");
