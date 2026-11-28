@@ -11,7 +11,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="AssetRipper.Tpk.TypeTrees.Json" Version="2.0.0" />
-		<PackageReference Include="AssetsTools.NET" Version="3.0.0-preview4" />
+		<PackageReference Include="AssetsTools.NET" Version="3.0.5" />
 		<PackageReference Include="System.CommandLine" Version="2.0.0-beta4.22272.1" />
 	</ItemGroup>
 
