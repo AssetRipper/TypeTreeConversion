@@ -1,8 +1,6 @@
 ﻿using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using System.CommandLine;
-using System.CommandLine.Builder;
-using System.CommandLine.Parsing;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -14,63 +12,39 @@ public static class Program
 	public static event Action<FieldConverterRegistry>? RegisterFieldConverters;
 	public static event Action<TypeTreeReplacerRegistry>? RegisterTypeTreeReplacers;
 
-	static void Main(string[] args)
+	static int Main(string[] args)
 	{
 		RootCommand rootCommand = new() { Description = "TypeTree Conversion" };
 
-		Option<FileInfo?> inputOption = new(
-						aliases: new[] { "-i", "--input" },
-						description: "",
-						getDefaultValue: () => null);
-		rootCommand.AddOption(inputOption);
+		Option<FileInfo?> inputOption = new("--input", "-i");
+		Option<FileInfo?> outputOption = new("--output", "-o");
+		Option<FileInfo?> typeTreeOption = new("--type-tree") { Description = "The type tree json for the input file." };
+		Option<FileInfo?> tpkOption = new("--tpk") { Description = "The tpk file, available at https://github.com/AssetRipper/Tpk" };
+		Option<List<FileInfo?>?> pluginOption = new("--plugin") { Description = "A plugin to be loaded." };
+		rootCommand.Add(inputOption);
+		rootCommand.Add(outputOption);
+		rootCommand.Add(typeTreeOption);
+		rootCommand.Add(tpkOption);
+		rootCommand.Add(pluginOption);
 
-		Option<FileInfo?> outputOption = new(
-						aliases: new[] { "-o", "--output" },
-						description: "",
-						getDefaultValue: () => null);
-		rootCommand.AddOption(outputOption);
-
-		Option<FileInfo?> typeTreeOption = new(
-						name: "--type-tree",
-						description: "The type tree json for the input file.",
-						getDefaultValue: () => null);
-		rootCommand.AddOption(typeTreeOption);
-
-		Option<FileInfo?> tpkOption = new(
-						name: "--tpk",
-						description: "The tpk file, available at https://github.com/AssetRipper/Tpk",
-						getDefaultValue: () => null);
-		rootCommand.AddOption(tpkOption);
-
-		Option<List<FileInfo?>?> pluginOption = new(
-						name: "--plugin",
-						description: "A plugin to be loaded.",
-						getDefaultValue: () => null);
-		rootCommand.AddOption(pluginOption);
-
-		rootCommand.SetHandler((FileInfo? input, FileInfo? output, FileInfo? typeTree, FileInfo? tpk, List<FileInfo?>? pluginList) =>
+		rootCommand.SetAction(parseResult =>
 		{
+			FileInfo? input = parseResult.GetValue(inputOption);
+			FileInfo? output = parseResult.GetValue(outputOption);
+			FileInfo? typeTree = parseResult.GetValue(typeTreeOption);
+			FileInfo? tpk = parseResult.GetValue(tpkOption);
+			List<FileInfo?>? pluginList = parseResult.GetValue(pluginOption);
 			ValidateArguments(input, output, typeTree, tpk, pluginList);
 			LoadPlugins(pluginList);
 			Run(input.FullName, output.FullName, typeTree.FullName, tpk.FullName);
-		},
-		inputOption, outputOption, typeTreeOption, tpkOption, pluginOption);
+		});
 
-		new CommandLineBuilder(rootCommand)
-			.UseVersionOption()
-			.UseHelp()
-			.UseEnvironmentVariableDirective()
-			.UseParseDirective()
-			.UseSuggestDirective()
-			.RegisterWithDotnetSuggest()
-			.UseTypoCorrections()
-			.UseParseErrorReporting()
-#if !DEBUG
-			.UseExceptionHandler()
+		return rootCommand.Parse(args).Invoke(new InvocationConfiguration
+		{
+#if DEBUG
+			EnableDefaultExceptionHandler = false,
 #endif
-			.CancelOnProcessTermination()
-			.Build()
-			.Invoke(args);
+		});
 	}
 
 	private static void Run(string inputPath, string outputPath, string typeTreePath, string tpkPath)
