@@ -18,9 +18,9 @@ public static class Program
 
 		Option<FileInfo?> inputOption = new("--input", "-i") { Description = "The input SerializedFile with non-standard type trees." };
 		Option<FileInfo?> outputOption = new("--output", "-o") { Description = "The output SerializedFile with global Unity type trees." };
-		Option<FileInfo?> sourceTypeTreeJsonOption = new("--source-type-tree-json") { Description = "The type tree JSON for the input file." };
-		Option<FileInfo?> sourceTpkOption = new("--source-tpk") { Description = "The type tree TPK for the input file." };
-		Option<FileInfo?> targetTpkOption = new("--target-tpk") { Description = "The target tpk file, available at https://github.com/AssetRipper/Tpk" };
+		Option<FileInfo?> sourceTypeTreeJsonOption = new("--source-type-tree-json") { Description = "The type tree JSON for the input file. If this is not specified, the source TPK file must be provided." };
+		Option<FileInfo?> sourceTpkOption = new("--source-tpk") { Description = "The type tree TPK for the input file. If this is not specified, the source type tree JSON file must be provided." };
+		Option<FileInfo?> targetTpkOption = new("--target-tpk") { Description = "The type tree TPK for the output file, available at https://github.com/AssetRipper/Tpk" };
 		Option<string?> targetVersionOption = new("--target-version") { Description = "The Unity version of the output file, e.g. 6000.3.0f1. If not specified, the input file's Unity version will be used." };
 		Option<List<FileInfo?>?> pluginOption = new("--plugin") { Description = "A plugin to be loaded." };
 		rootCommand.Add(inputOption);
@@ -91,6 +91,7 @@ public static class Program
 		{
 			file.file.Metadata.UnityVersion = targetVersion;
 		}
+
 		file.Write(outputPath);
 
 		Console.WriteLine("Done!");
