@@ -20,13 +20,13 @@ public static class Program
 		Option<FileInfo?> outputOption = new("--output", "-o") { Description = "The output SerializedFile with global Unity type trees." };
 		Option<FileInfo?> sourceTypeTreeJsonOption = new("--source-type-tree-json") { Description = "The type tree JSON for the input file." };
 		Option<FileInfo?> sourceTpkOption = new("--source-tpk") { Description = "The type tree TPK for the input file." };
-		Option<FileInfo?> tpkOption = new("--target-tpk") { Description = "The target tpk file, available at https://github.com/AssetRipper/Tpk" };
+		Option<FileInfo?> targetTpkOption = new("--target-tpk") { Description = "The target tpk file, available at https://github.com/AssetRipper/Tpk" };
 		Option<List<FileInfo?>?> pluginOption = new("--plugin") { Description = "A plugin to be loaded." };
 		rootCommand.Add(inputOption);
 		rootCommand.Add(outputOption);
 		rootCommand.Add(sourceTypeTreeJsonOption);
 		rootCommand.Add(sourceTpkOption);
-		rootCommand.Add(tpkOption);
+		rootCommand.Add(targetTpkOption);
 		rootCommand.Add(pluginOption);
 
 		rootCommand.SetAction(parseResult =>
@@ -35,7 +35,7 @@ public static class Program
 			FileInfo? output = parseResult.GetValue(outputOption);
 			FileInfo? sourceTypeTreeJson = parseResult.GetValue(sourceTypeTreeJsonOption);
 			FileInfo? sourceTpk = parseResult.GetValue(sourceTpkOption);
-			FileInfo? tpk = parseResult.GetValue(tpkOption);
+			FileInfo? tpk = parseResult.GetValue(targetTpkOption);
 			List<FileInfo?>? pluginList = parseResult.GetValue(pluginOption);
 			ValidateArguments(input, output, sourceTypeTreeJson, sourceTpk, tpk, pluginList);
 			LoadPlugins(pluginList);
@@ -50,7 +50,7 @@ public static class Program
 		});
 	}
 
-	private static void Run(string inputPath, string outputPath, string? sourceTypeTreeJsonPath, string? sourceTpkPath, string tpkPath)
+	private static void Run(string inputPath, string outputPath, string? sourceTypeTreeJsonPath, string? sourceTpkPath, string targetTpkPath)
 	{
 		AssetsManager manager = new();
 		using Stream sourcePackage = sourceTypeTreeJsonPath is not null
@@ -62,7 +62,7 @@ public static class Program
 		SerializeFile serializeFile = new(file, manager);
 
 		ClassPackageFile tpk = new();
-		tpk.Read(tpkPath);
+		tpk.Read(targetTpkPath);
 		ClassDatabaseFile destinationClassDatabase = tpk.GetClassDatabase(file.file.Metadata.UnityVersion);
 
 		FieldConverterRegistry registry = new(sourceClassDatabase, destinationClassDatabase);
@@ -104,18 +104,18 @@ public static class Program
 		}
 	}
 
-	private static void ValidateArguments([NotNull] FileInfo? input, [NotNull] FileInfo? output, FileInfo? sourceTypeTreeJson, FileInfo? sourceTpk, [NotNull] FileInfo? tpk, List<FileInfo?>? pluginList)
+	private static void ValidateArguments([NotNull] FileInfo? input, [NotNull] FileInfo? output, FileInfo? sourceTypeTreeJson, FileInfo? sourceTpk, [NotNull] FileInfo? targetTpk, List<FileInfo?>? pluginList)
 	{
 		ArgumentNullException.ThrowIfNull(input);
 		ArgumentNullException.ThrowIfNull(output);
-		ArgumentNullException.ThrowIfNull(tpk);
+		ArgumentNullException.ThrowIfNull(targetTpk);
 		if ((sourceTypeTreeJson is null) == (sourceTpk is null))
 		{
 			throw new ArgumentException("Specify exactly one of --source-type-tree-json or --source-tpk.");
 		}
 		ThrowIfNotExists(input);
 		ThrowIfNotExists((sourceTypeTreeJson ?? sourceTpk)!);
-		ThrowIfNotExists(tpk);
+		ThrowIfNotExists(targetTpk);
 		if (pluginList is not null)
 		{
 			foreach (FileInfo? plugin in pluginList)
