@@ -14,8 +14,12 @@ public static class TpkCreator
 		TpkTypeTreeBlob blob = new();
 		blob.Versions.Add(UnityVersion.MinVersion);
 
-		blob.CommonString.Add(UnityVersion.MinVersion, (byte)info.Strings.Count);
-		blob.CommonString.SetIndices(blob.StringBuffer, info.Strings.Select(s => s.String).ToList());
+		TpkCommonString.Entry[] entries = new TpkCommonString.Entry[info.Strings.Count];
+		for (int i = 0; i < info.Strings.Count; i++)
+		{
+			entries[i] = new TpkCommonString.Entry((ushort)info.Strings[i].Index, blob.StringBuffer.AddString(info.Strings[i].String));
+		}
+		blob.CommonString.Add(UnityVersion.MinVersion, entries);
 
 		blob.CreationTime = DateTime.UtcNow;
 

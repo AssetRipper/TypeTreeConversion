@@ -5,8 +5,6 @@
     <File Path="LICENSE.md" />
     <File Path="README.md" />
   </Folder>
-  <Project Path="../Tpk/Tpk.TypeTrees.Json/Tpk.TypeTrees.Json.csproj" />
-  <Project Path="../Tpk/Tpk/Tpk.csproj" />
   <Project Path="TypeTreeConversion.TextAssetExample/TypeTreeConversion.TextAssetExample.csproj" />
   <Project Path="TypeTreeConversion/TypeTreeConversion.csproj" />
 </Solution>
