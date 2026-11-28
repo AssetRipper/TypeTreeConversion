@@ -16,8 +16,8 @@ public static class Program
 	{
 		RootCommand rootCommand = new() { Description = "TypeTree Conversion" };
 
-		Option<FileInfo?> inputOption = new("--input", "-i");
-		Option<FileInfo?> outputOption = new("--output", "-o");
+		Option<FileInfo?> inputOption = new("--input", "-i") { Description = "The input SerializedFile with non-standard type trees." };
+		Option<FileInfo?> outputOption = new("--output", "-o") { Description = "The output SerializedFile with global Unity type trees." };
 		Option<FileInfo?> typeTreeOption = new("--type-tree") { Description = "The type tree json for the input file." };
 		Option<FileInfo?> tpkOption = new("--tpk") { Description = "The tpk file, available at https://github.com/AssetRipper/Tpk" };
 		Option<List<FileInfo?>?> pluginOption = new("--plugin") { Description = "A plugin to be loaded." };
